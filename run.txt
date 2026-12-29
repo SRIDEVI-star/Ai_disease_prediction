@@ -1,0 +1,2 @@
+python train.py   # once — now trains 4 models
+python app.py     # every time

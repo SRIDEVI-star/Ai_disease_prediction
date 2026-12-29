@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Disease Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --sky-1:#e0f4ff;--sky-2:#b3e5fc;--sky-3:#7ecef5;--sky-4:#38a9e4;--sky-5:#1487c8;
+      --white:#fff;--card-bg:rgba(255,255,255,0.74);--card-border:rgba(255,255,255,0.92);
+      --shadow:0 24px 64px rgba(20,135,200,0.18),0 4px 16px rgba(20,135,200,0.10);
+      --tag-bg:#dff2ff;--tag-border:#90d4f7;--tag-text:#0e6fa3;
+      --text-dark:#0d2d42;--text-mid:#2a5a7a;--text-light:#5a8fa8;
+      --red:#ff5e7a;--radius:20px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;font-family:'DM Sans',sans-serif;
+      background:linear-gradient(160deg,#c9eeff 0%,#a7dcf8 30%,#7ecef5 60%,#b8e8ff 100%);
+      display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-x:hidden;}
+    body::before,body::after{content:'';position:fixed;border-radius:50%;filter:blur(70px);opacity:.45;pointer-events:none;z-index:0;}
+    body::before{width:420px;height:320px;background:radial-gradient(circle,#fff 0%,#b3e5fc 100%);top:-80px;left:-80px;animation:floatA 9s ease-in-out infinite alternate;}
+    body::after{width:340px;height:260px;background:radial-gradient(circle,#fff 0%,#7ecef5 100%);bottom:-60px;right:-60px;animation:floatB 11s ease-in-out infinite alternate;}
+    @keyframes floatA{from{transform:translate(0,0)}to{transform:translate(30px,20px)}}
+    @keyframes floatB{from{transform:translate(0,0)}to{transform:translate(-20px,25px)}}
+
+    .card{position:relative;z-index:1;background:var(--card-bg);backdrop-filter:blur(22px) saturate(1.6);
+      border:1.5px solid var(--card-border);border-radius:var(--radius);box-shadow:var(--shadow);
+      width:100%;max-width:620px;padding:44px 44px 36px;animation:slideUp .55s cubic-bezier(.22,.68,0,1.2) both;}
+    @keyframes slideUp{from{opacity:0;transform:translateY(36px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+    .nav-link{position:absolute;top:20px;right:24px;font-size:.82rem;font-weight:600;color:var(--sky-5);
+      text-decoration:none;background:var(--sky-1);border:1.5px solid var(--sky-2);
+      padding:6px 14px;border-radius:99px;transition:background .2s;}
+    .nav-link:hover{background:var(--sky-2);}
+
+    .header{text-align:center;margin-bottom:32px;}
+    .pulse-icon{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;
+      background:linear-gradient(135deg,var(--sky-4),var(--sky-5));border-radius:18px;margin-bottom:16px;
+      box-shadow:0 8px 24px rgba(20,135,200,.35);animation:iconPop .7s .2s cubic-bezier(.22,.68,0,1.4) both;}
+    @keyframes iconPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+    .pulse-icon svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+    h1{font-family:'Sora',sans-serif;font-size:1.85rem;font-weight:700;color:var(--text-dark);letter-spacing:-.5px;}
+    .subtitle{margin-top:6px;font-size:.93rem;color:var(--text-light);}
+
+    /* Search */
+    .search-wrap{position:relative;margin-bottom:16px;}
+    .search-wrap input{width:100%;padding:14px 48px 14px 18px;border:2px solid var(--sky-2);border-radius:12px;
+      font-family:'DM Sans',sans-serif;font-size:1rem;color:var(--text-dark);background:rgba(255,255,255,.85);outline:none;
+      transition:border-color .2s,box-shadow .2s;}
+    .search-wrap input:focus{border-color:var(--sky-4);box-shadow:0 0 0 4px rgba(56,169,228,.15);}
+    .search-wrap input::placeholder{color:var(--text-light);}
+    .search-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--sky-4);}
+    .search-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+
+    /* Dropdown */
+    .dropdown{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;
+      border:1.5px solid var(--sky-2);border-radius:12px;box-shadow:0 12px 32px rgba(20,135,200,.14);
+      z-index:100;max-height:220px;overflow-y:auto;display:none;}
+    .dropdown.open{display:block;animation:fadeDown .18s ease both;}
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    .dropdown-item{padding:11px 18px;cursor:pointer;font-size:.95rem;color:var(--text-dark);
+      transition:background .15s;display:flex;align-items:center;gap:10px;}
+    .dropdown-item:hover{background:var(--sky-1);}
+    .dropdown-item .dot{width:7px;height:7px;border-radius:50%;background:var(--sky-4);flex-shrink:0;}
+
+    /* Tags */
+    .tags-label{font-size:.8rem;font-weight:600;letter-spacing:.06em;color:var(--text-light);
+      text-transform:uppercase;margin-bottom:10px;}
+    #tags-container{display:flex;flex-wrap:wrap;gap:8px;min-height:36px;margin-bottom:24px;}
+    .tag{display:inline-flex;align-items:center;gap:6px;background:var(--tag-bg);
+      border:1.5px solid var(--tag-border);color:var(--tag-text);border-radius:99px;
+      padding:5px 12px 5px 14px;font-size:.875rem;font-weight:500;
+      animation:tagPop .22s cubic-bezier(.22,.68,0,1.3) both;}
+    @keyframes tagPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+    .tag button{background:none;border:none;cursor:pointer;color:var(--sky-5);font-size:1rem;
+      line-height:1;padding:0;transition:color .15s;}
+    .tag button:hover{color:var(--red);}
+    .no-symptoms{color:var(--text-light);font-size:.9rem;font-style:italic;align-self:center;}
+
+    /* Predict button */
+    #predict-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--sky-4),var(--sky-5));
+      color:#fff;font-family:'Sora',sans-serif;font-size:1rem;font-weight:600;border:none;
+      border-radius:12px;cursor:pointer;box-shadow:0 6px 20px rgba(20,135,200,.35);
+      transition:transform .18s,box-shadow .18s,opacity .18s;}
+    #predict-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 28px rgba(20,135,200,.4);}
+    #predict-btn:disabled{opacity:.65;cursor:not-allowed;}
+    .spinner{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);
+      border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Result section */
+    #result-section{margin-top:28px;display:none;}
+    #result-section.visible{display:block;animation:slideUp .4s ease both;}
+    .divider{height:1px;background:linear-gradient(90deg,transparent,var(--sky-2),transparent);margin-bottom:24px;}
+
+    /* ── Final prediction card ── */
+    .final-result{border-radius:18px;padding:24px 26px;display:flex;align-items:center;
+      gap:18px;background:linear-gradient(135deg,#e8f7ff,#d0efff);border:2px solid var(--sky-3);}
+    .final-icon{width:54px;height:54px;flex-shrink:0;background:linear-gradient(135deg,var(--sky-4),var(--sky-5));
+      border-radius:16px;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 4px 16px rgba(20,135,200,.3);}
+    .final-icon svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+    .final-label{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+      color:var(--sky-5);margin-bottom:5px;}
+    .final-disease{font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:700;color:var(--text-dark);line-height:1.2;}
+    .final-conf-wrap{display:flex;align-items:center;gap:10px;margin-top:10px;}
+    .conf-bar-bg{flex:1;height:7px;background:rgba(56,169,228,.18);border-radius:99px;overflow:hidden;}
+    .conf-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--sky-3),var(--sky-5));
+      transition:width 1s cubic-bezier(.22,.68,0,1);width:0%;}
+    .conf-pct{font-family:'Sora',sans-serif;font-size:.95rem;font-weight:700;color:var(--sky-5);white-space:nowrap;}
+
+    /* Warning banner */
+    #conf-warning{display:none;margin-top:14px;padding:13px 16px;border-radius:12px;
+      border:1.5px solid;font-size:.85rem;line-height:1.5;}
+
+    /* Disease info card */
+    #disease-info-card{display:none;margin-top:16px;border-radius:16px;border:2px solid;padding:20px 22px;}
+    .info-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+    .info-disease-name{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;color:var(--text-dark);}
+    .severity-badge{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+      padding:4px 13px;border-radius:99px;border:1.5px solid;}
+    .info-desc{font-size:.88rem;color:var(--text-mid);line-height:1.65;margin-bottom:14px;}
+    .precautions-title{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+      color:var(--text-light);margin-bottom:9px;}
+    .precautions-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .precaution-item{display:flex;align-items:flex-start;gap:8px;font-size:.84rem;
+      color:var(--text-dark);line-height:1.45;background:rgba(255,255,255,.5);
+      border-radius:10px;padding:9px 11px;}
+    .precaution-item .check{color:var(--sky-5);font-weight:700;flex-shrink:0;margin-top:1px;}
+
+    .disclaimer{margin-top:16px;font-size:.76rem;color:var(--text-light);text-align:center;line-height:1.5;}
+
+    .dropdown::-webkit-scrollbar{width:5px;}
+    .dropdown::-webkit-scrollbar-thumb{background:var(--sky-2);border-radius:99px;}
+
+    @media(max-width:500px){
+      .card{padding:28px 20px 24px;}
+      h1{font-size:1.5rem;}
+      .precautions-grid{grid-template-columns:1fr;}
+      .final-disease{font-size:1.25rem;}
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <a href="/stats" class="nav-link">📊 Stats</a>
+
+  <div class="header">
+    <div class="pulse-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <h1>Disease Predictor</h1>
+    <p class="subtitle">Enter your symptoms and get an instant AI diagnosis</p>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <input type="text" id="symptom-input" placeholder="Type a symptom e.g. headache, fever…" autocomplete="off"/>
+    <span class="search-icon">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+    <div class="dropdown" id="dropdown"></div>
+  </div>
+
+  <!-- Tags -->
+  <p class="tags-label">Selected Symptoms</p>
+  <div id="tags-container">
+    <span class="no-symptoms">No symptoms selected yet</span>
+  </div>
+
+  <!-- Button -->
+  <button id="predict-btn" onclick="predict()">
+    <svg style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;vertical-align:middle;margin-right:8px;" viewBox="0 0 24 24">
+      <path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+    </svg>
+    Predict Disease
+  </button>
+
+  <!-- Result -->
+  <div id="result-section">
+    <div class="divider"></div>
+
+    <!-- Final prediction -->
+    <div class="final-result" id="final-result-card">
+      <div class="final-icon">
+        <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div class="final-label">Predicted Condition</div>
+        <div class="final-disease" id="final-disease">—</div>
+        <div class="final-conf-wrap">
+          <div class="conf-bar-bg"><div class="conf-bar-fill" id="conf-bar"></div></div>
+          <div class="conf-pct" id="conf-pct"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warning -->
+    <div id="conf-warning"></div>
+
+    <!-- Disease info -->
+    <div id="disease-info-card">
+      <div class="info-top">
+        <div class="info-disease-name" id="info-title"></div>
+        <span class="severity-badge" id="severity-badge"></span>
+      </div>
+      <p class="info-desc" id="info-desc"></p>
+      <p class="precautions-title">Recommended Precautions</p>
+      <div class="precautions-grid" id="precautions-list"></div>
+    </div>
+
+    <p class="disclaimer">⚠️ For educational purposes only. Please consult a licensed medical professional for any health concerns.</p>
+  </div>
+</div>
+
+<script>
+  const input      = document.getElementById('symptom-input');
+  const dropdown   = document.getElementById('dropdown');
+  const tagsBox    = document.getElementById('tags-container');
+  const resultSec  = document.getElementById('result-section');
+  const predictBtn = document.getElementById('predict-btn');
+  let selectedSymptoms = new Set(), debounceTimer;
+
+  // ── Autocomplete ──────────────────────────────────────────────────────────────
+  input.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    const q = input.value.trim();
+    if (!q) { dropdown.classList.remove('open'); return; }
+    debounceTimer = setTimeout(() => fetchSuggestions(q), 200);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') dropdown.classList.remove('open');
+    if (e.key === 'Enter') { const f = dropdown.querySelector('.dropdown-item'); if (f) f.click(); }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrap')) dropdown.classList.remove('open');
+  });
+
+  async function fetchSuggestions(q) {
+    try { const r = await fetch(`/symptoms?q=${encodeURIComponent(q)}`); renderDropdown(await r.json()); }
+    catch { dropdown.classList.remove('open'); }
+  }
+  function renderDropdown(items) {
+    dropdown.innerHTML = '';
+    const filtered = items.filter(s => !selectedSymptoms.has(s));
+    if (!filtered.length) { dropdown.classList.remove('open'); return; }
+    filtered.forEach(sym => {
+      const d = document.createElement('div');
+      d.className = 'dropdown-item';
+      d.innerHTML = `<span class="dot"></span>${sym}`;
+      d.addEventListener('click', () => addSymptom(sym));
+      dropdown.appendChild(d);
+    });
+    dropdown.classList.add('open');
+  }
+
+  // ── Tags ──────────────────────────────────────────────────────────────────────
+  function addSymptom(sym) {
+    if (selectedSymptoms.has(sym)) return;
+    selectedSymptoms.add(sym); input.value = ''; dropdown.classList.remove('open'); renderTags();
+  }
+  function removeSymptom(sym) { selectedSymptoms.delete(sym); renderTags(); }
+  function renderTags() {
+    tagsBox.innerHTML = '';
+    if (!selectedSymptoms.size) {
+      tagsBox.innerHTML = '<span class="no-symptoms">No symptoms selected yet</span>'; return;
+    }
+    selectedSymptoms.forEach(sym => {
+      const t = document.createElement('span'); t.className = 'tag';
+      t.innerHTML = `${sym}<button onclick="removeSymptom('${sym}')" title="Remove">×</button>`;
+      tagsBox.appendChild(t);
+    });
+  }
+
+  // ── Predict ───────────────────────────────────────────────────────────────────
+  async function predict() {
+    if (!selectedSymptoms.size)   { showBanner('Please add at least one symptom first.', 'error'); return; }
+    if (selectedSymptoms.size < 3){ showBanner('Please add at least 3 symptoms for a safe and accurate prediction.', 'error'); return; }
+
+    predictBtn.disabled = true;
+    predictBtn.innerHTML = '<span class="spinner"></span> Analysing symptoms…';
+    resultSec.classList.remove('visible');
+
+    try {
+      const res  = await fetch('/predict', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ symptoms: [...selectedSymptoms] })
+      });
+      const data = await res.json();
+      if (data.error) { showBanner(data.error, 'error'); return; }
+
+      const safe = data.final.confidence > 0;
+
+      // ── Final prediction display ──────────────────────────────────────────────
+      const fd  = document.getElementById('final-disease');
+      const pct = document.getElementById('conf-pct');
+      fd.textContent  = data.final.disease;
+      pct.textContent = safe ? `${data.final.confidence}%` : '';
+      fd.style.color  = data.final.confidence >= 70 ? '#0d6e3c'
+                      : data.final.confidence >= 40 ? '#7a5200' : '#b00020';
+      // Animate confidence bar
+      setTimeout(() => {
+        document.getElementById('conf-bar').style.width = (safe ? data.final.confidence : 0) + '%';
+      }, 80);
+
+      // ── Warning banner ────────────────────────────────────────────────────────
+      const wb = document.getElementById('conf-warning');
+      if (data.warning) {
+        const isRed = data.final.confidence === 0;
+        wb.textContent = `⚠️  ${data.warning}`;
+        wb.style.cssText = `display:block;margin-top:14px;padding:13px 16px;border-radius:12px;
+          border:1.5px solid;font-size:.85rem;line-height:1.5;
+          background:${isRed ? '#fff0f3' : '#fff8e1'};
+          border-color:${isRed ? '#ffc0cb' : '#ffe082'};
+          color:${isRed ? '#c0003a' : '#f57f17'};`;
+      } else { wb.style.display = 'none'; }
+
+      // ── Disease info card ─────────────────────────────────────────────────────
+      const infoCard = document.getElementById('disease-info-card');
+      if (data.disease_info && safe) {
+        const sc = data.severity_color;
+        infoCard.style.cssText = `display:block;margin-top:16px;border-radius:16px;
+          border:2px solid ${sc.border};padding:20px 22px;background:${sc.bg};
+          animation:slideUp .35s ease both;`;
+        document.getElementById('info-title').textContent = data.final.disease;
+        const badge = document.getElementById('severity-badge');
+        badge.textContent  = sc.label;
+        badge.style.cssText = `background:${sc.bg};border-color:${sc.border};color:${sc.text};
+          font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+          padding:4px 13px;border-radius:99px;border:1.5px solid;`;
+        document.getElementById('info-desc').textContent = data.disease_info.description;
+        document.getElementById('precautions-list').innerHTML =
+          data.disease_info.precautions
+            .map(p => `<div class="precaution-item"><span class="check">✓</span>${p}</div>`)
+            .join('');
+      } else { infoCard.style.display = 'none'; }
+
+      resultSec.classList.add('visible');
+
+    } catch(err) { showBanner(err.message || 'Prediction failed. Please try again.', 'error'); }
+    finally { resetBtn(); }
+  }
+
+  function showBanner(msg, type) {
+    const wb = document.getElementById('conf-warning');
+    wb.textContent = `${type === 'error' ? '❌' : '⚠️'}  ${msg}`;
+    wb.style.cssText = `display:block;margin-top:14px;padding:13px 16px;border-radius:12px;
+      border:1.5px solid;font-size:.85rem;line-height:1.5;
+      background:${type === 'error' ? '#fff0f3' : '#fff8e1'};
+      border-color:${type === 'error' ? '#ffc0cb' : '#ffe082'};
+      color:${type === 'error' ? '#c0003a' : '#f57f17'};`;
+    document.getElementById('disease-info-card').style.display = 'none';
+    resultSec.classList.add('visible');
+    resetBtn();
+  }
+
+  function resetBtn() {
+    predictBtn.disabled = false;
+    predictBtn.innerHTML = `
+      <svg style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;vertical-align:middle;margin-right:8px;" viewBox="0 0 24 24">
+        <path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z"/>
+      </svg>Predict Disease`;
+  }
+</script>
+</body>
+</html>
